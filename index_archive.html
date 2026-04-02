@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buki2Tokyo: Itinerary Overview</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0F172A;
+            background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            color: #F8FAFC;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+
+        /* Interactive Element Styles */
+        .filter-btn.active {
+            background-color: #38BDF8;
+            color: #0F172A;
+            font-weight: 700;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+        .day-tab.active {
+            border-bottom: 2px solid #38BDF8;
+            color: #38BDF8;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Type Badges */
+        .type-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .type-transport { background-color: #22D3EE; box-shadow: 0 0 8px #22D3EE; }
+        .type-hotel { background-color: #A78BFA; box-shadow: 0 0 8px #A78BFA; }
+        .type-activity { background-color: #F472B6; box-shadow: 0 0 8px #F472B6; }
+        .type-food { background-color: #FACC15; box-shadow: 0 0 8px #FACC15; }
+        .type-gap { background-color: #94A3B8; opacity: 0.5; }
+
+        /* Card Styles */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-card:hover {
+            border-color: rgba(56, 189, 248, 0.3);
+            background: rgba(30, 41, 59, 0.9);
+        }
+
+        /* Accordion Transitions */
+        .details-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            opacity: 0;
+        }
+        .details-panel.open {
+            max-height: 500px;
+            opacity: 1;
+        }
+        .chevron { transition: transform 0.3s ease; }
+        .group.active .chevron { transform: rotate(180deg); }
+
+        /* Decorative Floating Elements */
+        .decor-float {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        /* Slow Spin for Blossoms */
+        .animate-spin-slow {
+            animation: spin 12s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        img {
+            min-width: 1px; 
+            min-height: 1px;
+        }
+    </style>
+</head>
+<body class="pb-20 relative">
+
+    <!-- Background Decoration Layer -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden h-full w-full z-0">
+        <!-- CSS/SVG Decorations -->
+        
+        <!-- Blossom Top Left -->
+        <div class="decor-float absolute top-20 left-10 opacity-40">
+            <svg width="64" height="64" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" class="animate-spin-slow">
+                <path d="M61.41 14.58s1.8-8.73 3.72-9.24c1.93-.51 10.34 1.31 14.47 3.5c5.77 3.05 9.33 8.14 10.18 14.34c.9 6.64-1.67 12.2-1.67 12.2s6.03-3.59 13.22-2.95c7.19.64 12.58 4.11 14.64 6.68c2.05 2.57 4.88 5.39 4.49 6.68c-.39 1.28-7.83 5.91-7.45 7.06c.39 1.16 9.12.51 10.01 2.05c.9 1.54 2.7 11.43-3.85 18.49c-6.55 7.06-12.97 8.09-12.97 8.09s6.48 6.09 6.82 14.41c.28 6.81-1.55 10.88-5.27 12.3c-3.72 1.41-10.66-3.08-10.66-3.08s6.03 10.78 3.34 12.45c-2.7 1.67-4.03-1.31-5.14-1.03c-.91.23.64 2.44-1.41 4.37c-2.05 1.93-10.91 3.21-18.74-1.03s-10.27-10.91-10.27-10.91s-2.11 8.1-11.74 12.21s-16.64-.92-17.92-1.69s-.77-6.93-.51-7.96c.26-1.03 1.41-3.47.64-3.98s-3.34 3.08-5.14 4.24s-4.11 2.44-6.42.51c-2.31-1.93-7.83-8.35-6.42-16.95c1.41-8.6 6.29-13.48 6.29-13.48s-10.27-.9-15.28-9.63s-4.35-17.46-3.45-18.62s8.6-1.28 8.6-1.28s-7.32-4.24-6.55-7.57c.77-3.34 4.49-.77 5.52-1.8c1.03-1.03-2.62-4.93.26-6.97c2.16-1.53 5.96-4.38 13.22-4.97c7.65-.63 12.97 3.21 12.97 3.21s-3.27-5.53-1.92-11.81c1.07-4.97 4.75-9.24 8.21-11.68s8.09-4.37 10.14-4.37s6.04 8.21 6.04 8.21z" fill="#ffbcd8"></path><path d="M79.68 46.37c1.38 1.59 4.29-.58 6.2-3.82c1.46-2.47 3.13-6.69 2.54-7.21c-.59-.52-5.14 3.02-6.68 4.77c-1.53 1.76-3.15 5-2.06 6.26z" fill="#fca2c8"></path><path d="M87.42 77.33c-.37 2.36 5.51 4.03 8.64 4.4c2.97.35 10.13.75 10.15-.26c.03-1.01-5.65-4.94-10.15-5.89c-3.95-.83-8.32-.26-8.64 1.75z" fill="#fca2c8"></path><path d="M65.26 92.39c-2.01-.12-2.76 4.56-2.39 8.16s1.14 8.3 2 8.39c.86.09 2.35-5.11 2.72-9.98c.23-3.06-.53-6.46-2.33-6.57z" fill="#fca2c8"></path><path d="M23.66 81.86c.14.67 7.08.67 10.79-.39c3.71-1.06 6.04-3.23 5.62-4.82c-.42-1.59-5.08-1.14-7.69-.16c-3.39 1.27-8.85 4.71-8.72 5.37z" fill="#fca2c8"></path><path d="M39.33 34.6c-.79.58 1.75 5.41 3.45 7.48c1.7 2.07 4.35 4.35 5.67 3.76c1.33-.58.11-4.77-2.81-7.58c-1.41-1.36-5.51-4.24-6.31-3.66z" fill="#fca2c8"></path><path d="M78.4 45.99c-1.82-.94-7.53 6.76-14.19 6.49s-13.52-7.33-14.73-6.25s3.65 8.88 1.11 16.5c-2.32 6.97-10.46 11.61-9.58 13.33c.82 1.61 8.71-1.73 15.27 1.58c7.65 3.87 6.19 13.75 8.88 13.82c2.69.07 1.5-8.62 8.14-12.81c6.39-4.04 13.21-.9 13.79-2.96c.67-2.42-8-5.41-9.81-13.68c-2.11-9.55 3.01-15.05 1.12-16.02z" fill="#bf0477"></path><path d="M59.73 58.83c-1.37.46-4.92 8.59-4.36 9.59c.56 1 7.85 7.29 9.78 7.29c1.93 0 8.28-6.1 8.34-7.04c.06-.93-3.11-9.22-4.17-9.84c-1.06-.62-8.28-.44-9.59 0z" fill="#f2a159"></path><path d="M68.8 54.08c-1.57 1.46-1.72 4.26.18 5.83c2.03 1.67 4.79 1.04 5.96-.59c1.03-1.42 1.13-3.61-.59-5.15c-1.06-.95-3.56-1.94-5.55-.09z" fill="#fdd0b1"></path><path d="M71.28 69.71c-.27 2.62 1.94 4.61 4.15 4.56c2.89-.06 3.96-2.47 3.93-4.11c-.05-2.21-1.58-4.11-4.02-4.02s-3.83 1.36-4.06 3.57z" fill="#fdd0b1"></path><path d="M65.05 74.4c-1.94.05-3.97 1.35-3.93 4.2c.04 2.62 2.08 3.79 4.11 3.79c2.03 0 3.7-1.45 3.7-3.93c0-2.48-1.8-4.11-3.88-4.06z" fill="#fdd0b1"></path><path d="M52.68 65.96c-2.89 0-4.11 1.99-4.11 4.25s1.67 3.9 4.34 3.79c2.3-.09 3.73-2.04 3.52-4.2c-.23-2.35-1.31-3.84-3.75-3.84z" fill="#fdd0b1"></path><path d="M54.66 53.54c-1.66 1.61-1.72 4.38.05 5.83c1.38 1.14 3.84 1.54 5.46-.14c1.63-1.67 1.35-4.06-.09-5.46c-1.44-1.41-3.79-1.81-5.42-.23z" fill="#fdd0b1"></path>
+            </svg>
+        </div>
+        <!-- Blossom Top Right -->
+        <div class="decor-float absolute top-40 right-20 opacity-30" style="animation-delay: 1s;">
+            <svg width="48" height="48" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" class="animate-spin-slow">
+                 <path d="M61.41 14.58s1.8-8.73 3.72-9.24c1.93-.51 10.34 1.31 14.47 3.5c5.77 3.05 9.33 8.14 10.18 14.34c.9 6.64-1.67 12.2-1.67 12.2s6.03-3.59 13.22-2.95c7.19.64 12.58 4.11 14.64 6.68c2.05 2.57 4.88 5.39 4.49 6.68c-.39 1.28-7.83 5.91-7.45 7.06c.39 1.16 9.12.51 10.01 2.05c.9 1.54 2.7 11.43-3.85 18.49c-6.55 7.06-12.97 8.09-12.97 8.09s6.48 6.09 6.82 14.41c.28 6.81-1.55 10.88-5.27 12.3c-3.72 1.41-10.66-3.08-10.66-3.08s6.03 10.78 3.34 12.45c-2.7 1.67-4.03-1.31-5.14-1.03c-.91.23.64 2.44-1.41 4.37c-2.05 1.93-10.91 3.21-18.74-1.03s-10.27-10.91-10.27-10.91s-2.11 8.1-11.74 12.21s-16.64-.92-17.92-1.69s-.77-6.93-.51-7.96c.26-1.03 1.41-3.47.64-3.98s-3.34 3.08-5.14 4.24s-4.11 2.44-6.42.51c-2.31-1.93-7.83-8.35-6.42-16.95c1.41-8.6 6.29-13.48 6.29-13.48s-10.27-.9-15.28-9.63s-4.35-17.46-3.45-18.62s8.6-1.28 8.6-1.28s-7.32-4.24-6.55-7.57c.77-3.34 4.49-.77 5.52-1.8c1.03-1.03-2.62-4.93.26-6.97c2.16-1.53 5.96-4.38 13.22-4.97c7.65-.63 12.97 3.21 12.97 3.21s-3.27-5.53-1.92-11.81c1.07-4.97 4.75-9.24 8.21-11.68s8.09-4.37 10.14-4.37s6.04 8.21 6.04 8.21z" fill="#ffbcd8"></path><path d="M79.68 46.37c1.38 1.59 4.29-.58 6.2-3.82c1.46-2.47 3.13-6.69 2.54-7.21c-.59-.52-5.14 3.02-6.68 4.77c-1.53 1.76-3.15 5-2.06 6.26z" fill="#fca2c8"></path><path d="M87.42 77.33c-.37 2.36 5.51 4.03 8.64 4.4c2.97.35 10.13.75 10.15-.26c.03-1.01-5.65-4.94-10.15-5.89c-3.95-.83-8.32-.26-8.64 1.75z" fill="#fca2c8"></path><path d="M65.26 92.39c-2.01-.12-2.76 4.56-2.39 8.16s1.14 8.3 2 8.39c.86.09 2.35-5.11 2.72-9.98c.23-3.06-.53-6.46-2.33-6.57z" fill="#fca2c8"></path><path d="M23.66 81.86c.14.67 7.08.67 10.79-.39c3.71-1.06 6.04-3.23 5.62-4.82c-.42-1.59-5.08-1.14-7.69-.16c-3.39 1.27-8.85 4.71-8.72 5.37z" fill="#fca2c8"></path><path d="M39.33 34.6c-.79.58 1.75 5.41 3.45 7.48c1.7 2.07 4.35 4.35 5.67 3.76c1.33-.58.11-4.77-2.81-7.58c-1.41-1.36-5.51-4.24-6.31-3.66z" fill="#fca2c8"></path><path d="M78.4 45.99c-1.82-.94-7.53 6.76-14.19 6.49s-13.52-7.33-14.73-6.25s3.65 8.88 1.11 16.5c-2.32 6.97-10.46 11.61-9.58 13.33c.82 1.61 8.71-1.73 15.27 1.58c7.65 3.87 6.19 13.75 8.88 13.82c2.69.07 1.5-8.62 8.14-12.81c6.39-4.04 13.21-.9 13.79-2.96c.67-2.42-8-5.41-9.81-13.68c-2.11-9.55 3.01-15.05 1.12-16.02z" fill="#bf0477"></path><path d="M59.73 58.83c-1.37.46-4.92 8.59-4.36 9.59c.56 1 7.85 7.29 9.78 7.29c1.93 0 8.28-6.1 8.34-7.04c.06-.93-3.11-9.22-4.17-9.84c-1.06-.62-8.28-.44-9.59 0z" fill="#f2a159"></path><path d="M68.8 54.08c-1.57 1.46-1.72 4.26.18 5.83c2.03 1.67 4.79 1.04 5.96-.59c1.03-1.42 1.13-3.61-.59-5.15c-1.06-.95-3.56-1.94-5.55-.09z" fill="#fdd0b1"></path><path d="M71.28 69.71c-.27 2.62 1.94 4.61 4.15 4.56c2.89-.06 3.96-2.47 3.93-4.11c-.05-2.21-1.58-4.11-4.02-4.02s-3.83 1.36-4.06 3.57z" fill="#fdd0b1"></path><path d="M65.05 74.4c-1.94.05-3.97 1.35-3.93 4.2c.04 2.62 2.08 3.79 4.11 3.79c2.03 0 3.7-1.45 3.7-3.93c0-2.48-1.8-4.11-3.88-4.06z" fill="#fdd0b1"></path><path d="M52.68 65.96c-2.89 0-4.11 1.99-4.11 4.25s1.67 3.9 4.34 3.79c2.3-.09 3.73-2.04 3.52-4.2c-.23-2.35-1.31-3.84-3.75-3.84z" fill="#fdd0b1"></path><path d="M54.66 53.54c-1.66 1.61-1.72 4.38.05 5.83c1.38 1.14 3.84 1.54 5.46-.14c1.63-1.67 1.35-4.06-.09-5.46c-1.44-1.41-3.79-1.81-5.42-.23z" fill="#fdd0b1"></path>
+            </svg>
+        </div>
+        <!-- Star Top Left -->
+        <div class="decor-float absolute top-1/3 left-5 opacity-40 text-yellow-200" style="animation-delay: 3s;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <!-- Sparkle Bottom Right -->
+        <div class="decor-float absolute bottom-20 right-10 opacity-50 text-cyan-200" style="animation-delay: 1.5s;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+        </div>
+        <!-- Blossom Bottom Left -->
+        <div class="decor-float absolute bottom-32 left-1/4 opacity-30" style="animation-delay: 2s;">
+            <svg width="56" height="56" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" class="animate-spin-slow">
+                 <path d="M61.41 14.58s1.8-8.73 3.72-9.24c1.93-.51 10.34 1.31 14.47 3.5c5.77 3.05 9.33 8.14 10.18 14.34c.9 6.64-1.67 12.2-1.67 12.2s6.03-3.59 13.22-2.95c7.19.64 12.58 4.11 14.64 6.68c2.05 2.57 4.88 5.39 4.49 6.68c-.39 1.28-7.83 5.91-7.45 7.06c.39 1.16 9.12.51 10.01 2.05c.9 1.54 2.7 11.43-3.85 18.49c-6.55 7.06-12.97 8.09-12.97 8.09s6.48 6.09 6.82 14.41c.28 6.81-1.55 10.88-5.27 12.3c-3.72 1.41-10.66-3.08-10.66-3.08s6.03 10.78 3.34 12.45c-2.7 1.67-4.03-1.31-5.14-1.03c-.91.23.64 2.44-1.41 4.37c-2.05 1.93-10.91 3.21-18.74-1.03s-10.27-10.91-10.27-10.91s-2.11 8.1-11.74 12.21s-16.64-.92-17.92-1.69s-.77-6.93-.51-7.96c.26-1.03 1.41-3.47.64-3.98s-3.34 3.08-5.14 4.24s-4.11 2.44-6.42.51c-2.31-1.93-7.83-8.35-6.42-16.95c1.41-8.6 6.29-13.48 6.29-13.48s-10.27-.9-15.28-9.63s-4.35-17.46-3.45-18.62s8.6-1.28 8.6-1.28s-7.32-4.24-6.55-7.57c.77-3.34 4.49-.77 5.52-1.8c1.03-1.03-2.62-4.93.26-6.97c2.16-1.53 5.96-4.38 13.22-4.97c7.65-.63 12.97 3.21 12.97 3.21s-3.27-5.53-1.92-11.81c1.07-4.97 4.75-9.24 8.21-11.68s8.09-4.37 10.14-4.37s6.04 8.21 6.04 8.21z" fill="#ffbcd8"></path><path d="M79.68 46.37c1.38 1.59 4.29-.58 6.2-3.82c1.46-2.47 3.13-6.69 2.54-7.21c-.59-.52-5.14 3.02-6.68 4.77c-1.53 1.76-3.15 5-2.06 6.26z" fill="#fca2c8"></path><path d="M87.42 77.33c-.37 2.36 5.51 4.03 8.64 4.4c2.97.35 10.13.75 10.15-.26c.03-1.01-5.65-4.94-10.15-5.89c-3.95-.83-8.32-.26-8.64 1.75z" fill="#fca2c8"></path><path d="M65.26 92.39c-2.01-.12-2.76 4.56-2.39 8.16s1.14 8.3 2 8.39c.86.09 2.35-5.11 2.72-9.98c.23-3.06-.53-6.46-2.33-6.57z" fill="#fca2c8"></path><path d="M23.66 81.86c.14.67 7.08.67 10.79-.39c3.71-1.06 6.04-3.23 5.62-4.82c-.42-1.59-5.08-1.14-7.69-.16c-3.39 1.27-8.85 4.71-8.72 5.37z" fill="#fca2c8"></path><path d="M39.33 34.6c-.79.58 1.75 5.41 3.45 7.48c1.7 2.07 4.35 4.35 5.67 3.76c1.33-.58.11-4.77-2.81-7.58c-1.41-1.36-5.51-4.24-6.31-3.66z" fill="#fca2c8"></path><path d="M78.4 45.99c-1.82-.94-7.53 6.76-14.19 6.49s-13.52-7.33-14.73-6.25s3.65 8.88 1.11 16.5c-2.32 6.97-10.46 11.61-9.58 13.33c.82 1.61 8.71-1.73 15.27 1.58c7.65 3.87 6.19 13.75 8.88 13.82c2.69.07 1.5-8.62 8.14-12.81c6.39-4.04 13.21-.9 13.79-2.96c.67-2.42-8-5.41-9.81-13.68c-2.11-9.55 3.01-15.05 1.12-16.02z" fill="#bf0477"></path><path d="M59.73 58.83c-1.37.46-4.92 8.59-4.36 9.59c.56 1 7.85 7.29 9.78 7.29c1.93 0 8.28-6.1 8.34-7.04c.06-.93-3.11-9.22-4.17-9.84c-1.06-.62-8.28-.44-9.59 0z" fill="#f2a159"></path><path d="M68.8 54.08c-1.57 1.46-1.72 4.26.18 5.83c2.03 1.67 4.79 1.04 5.96-.59c1.03-1.42 1.13-3.61-.59-5.15c-1.06-.95-3.56-1.94-5.55-.09z" fill="#fdd0b1"></path><path d="M71.28 69.71c-.27 2.62 1.94 4.61 4.15 4.56c2.89-.06 3.96-2.47 3.93-4.11c-.05-2.21-1.58-4.11-4.02-4.02s-3.83 1.36-4.06 3.57z" fill="#fdd0b1"></path><path d="M65.05 74.4c-1.94.05-3.97 1.35-3.93 4.2c.04 2.62 2.08 3.79 4.11 3.79c2.03 0 3.7-1.45 3.7-3.93c0-2.48-1.8-4.11-3.88-4.06z" fill="#fdd0b1"></path><path d="M52.68 65.96c-2.89 0-4.11 1.99-4.11 4.25s1.67 3.9 4.34 3.79c2.3-.09 3.73-2.04 3.52-4.2c-.23-2.35-1.31-3.84-3.75-3.84z" fill="#fdd0b1"></path><path d="M54.66 53.54c-1.66 1.61-1.72 4.38.05 5.83c1.38 1.14 3.84 1.54 5.46-.14c1.63-1.67 1.35-4.06-.09-5.46c-1.44-1.41-3.79-1.81-5.42-.23z" fill="#fdd0b1"></path>
+            </svg>
+        </div>
+        
+        <!-- Character Nods (Images Preserved) -->
+        <img data-img-key="sm" class="decor-float w-24 absolute top-28 right-5 opacity-30 rotate-12" style="animation-delay: 4s;" alt="SM">
+        <img data-img-key="luna" class="decor-float w-16 absolute bottom-48 left-8 opacity-30 -rotate-6" style="animation-delay: 2.5s;" alt="Luna">
+    </div>
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-50 bg-[#0F172A]/90 backdrop-blur-md border-b border-slate-700/50 shadow-2xl relative">
+        <div class="max-w-3xl mx-auto px-4 py-3">
+            <div class="flex justify-between items-end mb-2">
+                <div class="flex items-center gap-3">
+                    <!-- COUPLE IMAGE SLOT -->
+                    <img data-img-key="couple" class="h-16 w-auto object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.2)] hover:scale-110 transition-transform duration-300" alt="Couple">
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white drop-shadow-lg">Buki2Tokyo <span class="text-cyan-400 text-sm font-mono">// ITINERARY</span></h1>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-widest">Next Deadline</div>
+                    <div class="text-sm font-bold text-orange-400 animate-pulse">Jan 10: Shibuya Sky</div>
+                </div>
+            </div>
+            
+            <!-- Day Navigation -->
+            <nav class="flex overflow-x-auto space-x-6 pb-1 no-scrollbar text-sm font-medium text-slate-400 whitespace-nowrap mask-linear-gradient">
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day1')">Wed 21</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day2')">Thu 22</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day3')">Fri 23</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day4')">Sat 24</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day5')">Sun 25</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day6')">Mon 26</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day7')">Tue 27</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day8')">Wed 28</button>
+                <button class="day-tab hover:text-white transition-colors" onclick="scrollToDay('day9')">Thu 29</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-3xl mx-auto px-4 mt-6 relative z-10">
+
+        <!-- Intro / Filters -->
+        <section class="mb-6">
+            <p class="text-slate-400 text-sm mb-4">
+                Tap items for details. <span class="text-cyan-400 font-bold">🔗</span> links to maps/bookings.
+                <br>Times are approximate. <span class="text-orange-400 font-bold">[UNPAID]</span> items need cash/card.
+            </p>
+            
+            <div class="flex flex-wrap gap-2">
+                <button class="filter-btn active px-4 py-2 rounded-full border border-slate-600/50 text-xs uppercase tracking-wide transition-all" onclick="filterEvents('all', this)">
+                    Full Schedule
+                </button>
+                
+                <!-- Filter: Logistics -->
+                <button class="filter-btn px-4 py-2 rounded-full border border-slate-600/50 text-xs uppercase tracking-wide transition-all text-cyan-400 border-cyan-400/20 flex items-center gap-2 group" onclick="filterEvents('transport', this)">
+                    <img data-img-key="logistics" class="h-6 w-6 object-contain group-hover:scale-110 transition-transform" alt="Logistics"> Logistics
+                </button>
+                
+                <!-- Filter: Fun -->
+                <button class="filter-btn px-4 py-2 rounded-full border border-slate-600/50 text-xs uppercase tracking-wide transition-all text-pink-400 border-pink-400/20 flex items-center gap-2 group" onclick="filterEvents('activity', this)">
+                    <img data-img-key="fun" class="h-6 w-6 object-contain group-hover:scale-110 transition-transform" alt="Fun"> Fun
+                </button>
+                
+                <!-- Filter: Food -->
+                <button class="filter-btn px-4 py-2 rounded-full border border-slate-600/50 text-xs uppercase tracking-wide transition-all text-yellow-400 border-yellow-400/20 flex items-center gap-2 group" onclick="filterEvents('food', this)">
+                    <img data-img-key="food" class="h-6 w-6 object-contain group-hover:scale-110 transition-transform" alt="Food"> Food
+                </button>
+            </div>
+        </section>
+
+        <!-- FINANCIALS SECTION -->
+        <section class="mb-10">
+            <div class="glass-card rounded-xl p-5 border border-yellow-500/20 relative overflow-hidden group hover:border-yellow-400/40 transition-colors">
+                <!-- Character Decor -->
+                <div class="absolute -right-4 -bottom-6 opacity-40 group-hover:opacity-60 transition-opacity transform rotate-12">
+                    <img data-img-key="finance" class="w-32 h-32 object-contain" alt="Finance Char">
+                </div>
+                
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-4">
+                     <div class="bg-gradient-to-br from-yellow-500/20 to-orange-500/20 p-3 rounded-xl border border-yellow-500/30 w-fit">
+                        <span class="text-2xl">💰</span>
+                     </div>
+                     <div>
+                        <h2 class="text-lg font-bold text-white tracking-tight">Trip Budget & Split</h2>
+                        <p class="text-slate-400 text-xs mt-1 max-w-sm">Track shared expenses to settle up later.</p>
+                        <a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vTVmcqnJ5r3S60XL_HLeiau-lDp1MI_kgGS6qkuKRJo2z1VSTK4wcCVVnUhdrUD_0Ng45l7PvxkGvbX/pubhtml?gid=0&single=true" target="_blank" class="inline-flex items-center gap-2 mt-3 text-cyan-400 hover:text-cyan-300 font-mono text-xs font-bold uppercase tracking-wider bg-slate-800/50 px-3 py-1.5 rounded-lg border border-cyan-500/20 hover:border-cyan-500 hover:bg-slate-800 transition-all">
+                            Open Spreadsheet <span>↗</span>
+                        </a>
+                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Itinerary Container -->
+        <div id="itinerary-container" class="space-y-12 pb-24">
+            <!-- Content Injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- JS Logic -->
+    <script>
+        // ==========================================
+        //  IMAGE CONFIGURATION (SMART FALLBACK)
+        // ==========================================
+        // Each entry now has a 'url' (Cloud) and a 'file' (Local Backup).
+        
+        const IMAGE_CONFIG = {
+            couple:     { url: "https://drive.google.com/uc?export=view&id=1qkLSwJxD1F1E-6fKrT-O0WmWs56yOidh", file: "LandZ.png" },
+            logistics:  { url: "https://drive.google.com/uc?export=view&id=1R5VgNlhCxvxCixpWOwkm2Wm9jL8IYmm2", file: "DB_G.png" },
+            fun:        { url: "https://drive.google.com/uc?export=view&id=1SqcK9arZBPvFexYQfQ_BELMcMuEbLoSu", file: "MandP.png" },
+            food:       { url: "https://drive.google.com/uc?export=view&id=1rR3T5oAlQMAJDYGbPb-wlW4FI8JYZCXR", file: "kiki.png" },
+            finance:    { url: "https://drive.google.com/uc?export=view&id=1kNtKEewhXanVKQ81eb7pYilf_R90JNkV", file: "AC_TN.png" },
+            sanrio:     { url: "https://drive.google.com/uc?export=view&id=1f91FFZvPnNERsvc6YHtVhh_1u_wgEM4P", file: "SANR.png" },
+            sm:         { url: "https://drive.google.com/uc?export=view&id=1dZV3O9LP2HtJOzRIb20BtAcP9vYssgsC", file: "SM.png" },
+            luna:       { url: "https://drive.google.com/uc?export=view&id=1vjYmmVEqIPM9MjBcl_dp-UcvYD99WIPW", file: "Luna.png" },
+        };
+
+        // ==========================================
+        //  ITINERARY DATA
+        // ==========================================
+        
+        const itineraryData = [
+            {
+                id: 'day1', date: 'Wednesday, Jan 21', title: 'Departure', location: 'LAX -> In Air',
+                events: [
+                    { 
+                        time: '10:10 AM', endTime: '11:00 PM', title: 'Flight: Delta DL0007', type: 'transport', status: 'booked', cost: null, 
+                        detail: 'Depart LAX. Duration ~12h.',
+                        description: 'We are flying straight to Haneda. Meals and drinks are included. Try to sleep during the second half of the flight to align with Tokyo time (it will be afternoon when we land).',
+                        url: 'https://www.delta.com'
+                    },
+                ]
+            },
+            {
+                id: 'day2', date: 'Thursday, Jan 22', title: 'Arrival & Shinjuku', location: 'Tokyo (West)',
+                events: [
+                    { 
+                        time: '03:05 PM', endTime: '04:00 PM', title: 'Land at Haneda (HND)', type: 'transport', status: 'booked', cost: null, 
+                        detail: 'Clear Customs. Withdraw Cash.',
+                        description: 'We land in the afternoon. First mission: Withdraw ~70,000 JPY from the ATM at arrivals for spending money.' 
+                    },
+                    { 
+                        time: '04:00 PM', endTime: '04:30 PM', title: 'Pickup: Welcome Suica & Hotspot', type: 'transport', status: 'unpaid', cost: '~4,000 JPY', 
+                        detail: 'Get train cards & internet.',
+                        description: '1. Buy "Welcome Suica" cards at the machine (Red card with cherry blossoms). This is our tap-to-pay for all trains. <br>2. Pick up/Setup the Pocket WiFi or eSIM so we have internet immediately.',
+                        url: 'https://www.jreast.co.jp/multi/en/welcomesuica/welcomesuica.html'
+                    },
+                    { 
+                        time: '04:30 PM', endTime: '05:30 PM', title: 'Limo Bus to Shinjuku', type: 'transport', status: 'unpaid', cost: '~2,600 JPY', 
+                        detail: 'Direct bus to hotel.',
+                        description: 'Go to the orange "Limousine Bus" counter. This is much easier than taking the crowded subway with our suitcases. It drops us right near the hotel.',
+                        url: 'https://www.limousinebus.co.jp/guide/en/timetable/'
+                    },
+                    { time: '05:30 PM', endTime: '06:00 PM', title: 'Transit / Walk', type: 'gap', detail: 'Walk to Hotel from Bus Stop' },
+                    { 
+                        time: '06:00 PM', endTime: '07:00 PM', title: 'Check-in: The Knot Tokyo Shinjuku', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Drop bags & freshen up.',
+                        description: 'Our first hotel. It faces Shinjuku Central Park. Very stylish, has a great bakery downstairs.',
+                        url: 'https://hotel-the-knot.jp/tokyoshinjuku/en/'
+                    },
+                    { time: '07:00 PM', endTime: '07:30 PM', title: 'Free Time', type: 'gap', detail: 'Rest or Explore Park' },
+                    { 
+                        time: '07:30 PM', endTime: '08:30 PM', title: 'Dinner: Omoide Yokocho', type: 'food', status: 'unpaid', cost: 'Variable', 
+                        detail: 'Yakitori Alley / "Memory Lane".',
+                        description: 'A famous narrow alleyway packed with tiny, smoky food stalls. It looks like "Blade Runner". We will grab yakitori (grilled chicken skewers) and beer. Cash only.',
+                        url: 'https://goo.gl/maps/shinjuku-omoide-yokocho'
+                    },
+                    { 
+                        time: '09:00 PM', endTime: '09:30 PM', title: '7-11 Run (Disney Prep)', type: 'food', status: 'unpaid', cost: '~1,500 JPY', 
+                        detail: 'Buy breakfast for tomorrow.',
+                        description: 'CRITICAL: We have an early start tomorrow. Buy onigiri (rice balls), sandwiches, and water tonight to eat while standing in line at Disney tomorrow morning.' 
+                    },
+                    { time: '10:00 PM', endTime: '06:30 AM', title: 'Sleep', type: 'gap', detail: 'Rest for Disney' }
+                ]
+            },
+            {
+                id: 'day3', date: 'Friday, Jan 23', title: 'Tokyo DisneySea', location: 'Maihama',
+                events: [
+                    { 
+                        time: '06:30 AM', endTime: '07:30 AM', title: 'Train to Maihama', type: 'transport', status: 'unpaid', cost: 'Suica', 
+                        detail: 'Shinjuku -> Tokyo -> Maihama.',
+                        description: 'Early wake up! We need to take the train approx 45 mins to get to the Disney Resort.' 
+                    },
+                    { time: '07:30 AM', endTime: '08:00 AM', title: 'Monorail Transfer', type: 'gap', detail: 'Maihama to DisneySea Gate' },
+                    { 
+                        time: '08:00 AM', endTime: '09:00 AM', title: 'Queue & Rope Drop', type: 'activity', status: 'booked', cost: null, 
+                        detail: 'Eat breakfast in line.',
+                        description: 'We arrive before the park opens to beat the crowds. Eat your 7-11 breakfast here. Once we scan our tickets to enter, I will immediately book our "Priority Passes" on the app.' 
+                    },
+                    { 
+                        time: '09:00 AM', endTime: '08:00 PM', title: 'DisneySea Full Day', type: 'activity', status: 'booked', cost: null, 
+                        detail: 'Unique to Japan.',
+                        description: 'This is the only DisneySea in the world. Highlights: Journey to the Center of the Earth (Volcano ride), Soaring, and the "Green Alien Mochi" dumplings.',
+                        url: 'https://www.tokyodisneyresort.jp/en/tds/'
+                    },
+                    { 
+                        time: '09:00 PM', endTime: '10:00 PM', title: 'Return to Shinjuku', type: 'transport', status: 'unpaid', cost: 'Suica', 
+                        detail: 'Train back to hotel.',
+                        description: 'It will be crowded leaving the park. Hold onto each other!' 
+                    },
+                    { time: '10:30 PM', endTime: '08:00 AM', title: 'Sleep', type: 'gap', detail: 'Recover from Disney' }
+                ]
+            },
+            {
+                id: 'day4', date: 'Saturday, Jan 24', title: 'East Side Transfer', location: 'Ginza / Shibuya',
+                events: [
+                    { 
+                        time: '09:00 AM', endTime: '09:30 AM', title: 'Check-out & Transfer', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Move to Hotel #2.',
+                        description: 'We check out of The Knot. We take our bags on the subway to our next hotel in the Ginza area.' 
+                    },
+                    { time: '09:30 AM', endTime: '10:00 AM', title: 'Transit', type: 'gap', detail: 'Subway to Ginza Area' },
+                    { 
+                        time: '10:00 AM', endTime: '10:30 AM', title: 'Drop Bags: Hotel Intergate', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Leave bags at bell desk.',
+                        description: 'We cannot check in yet, so we just drop the bags. This hotel is super central for shopping and trains.',
+                        url: 'https://www.intergatehotels.jp/tokyo_kyobashi/en/'
+                    },
+                    { 
+                        time: '10:30 AM', endTime: '12:00 PM', title: 'Tsukiji Outer Market', type: 'food', status: 'unpaid', cost: 'Cash', 
+                        detail: 'Street food breakfast.',
+                        description: 'Historic fish market area. We will walk around and eat: Tamagoyaki (egg on a stick), grilled scallops, and try the famous Matcha Latte at "Matcha Stand Maruni".',
+                        url: 'https://goo.gl/maps/tsukiji-outer-market'
+                    },
+                    { time: '12:00 PM', endTime: '01:00 PM', title: 'Free Time / Transit', type: 'gap', detail: 'Walk to Tokyo Station' },
+                    { 
+                        time: '01:00 PM', endTime: '03:00 PM', title: 'Tokyo Character Street', type: 'activity', status: 'unpaid', cost: 'Shopping', 
+                        detail: 'Underground Shopping Street.',
+                        description: 'Located under Tokyo Station. It has specific shops for: Ghibli, Pokemon, Jump (Anime), and Rilakkuma. We can grab lunch at "Ramen Street" here too.',
+                        url: 'https://www.tokyoeki-1bangai.co.jp/en/'
+                    },
+                    { time: '03:00 PM', endTime: '04:30 PM', title: 'Transit to Shibuya', type: 'gap', detail: 'Subway to West Side' },
+                    { 
+                        time: '04:30 PM', endTime: '06:00 PM', title: 'Shibuya Sky (Sunset)', type: 'activity', status: 'unpaid', cost: '~4,500 JPY', 
+                        detail: 'MUST BOOK JAN 10.',
+                        description: 'A massive open-air observation deck on top of a skyscraper. We are aiming for sunset to see the city lights turn on. Best view in Tokyo.',
+                        url: 'https://www.shibuya-scramble-square.com/sky/ticket/en/'
+                    },
+                    { time: '06:00 PM', endTime: '07:00 PM', title: 'Dinner Search', type: 'gap', detail: 'Find food in Shibuya' },
+                    { 
+                        time: '07:00 PM', endTime: '11:00 PM', title: 'Shibuya Nightlife', type: 'activity', status: 'unpaid', cost: 'Variable', 
+                        detail: 'Cocktails & Clubs.',
+                        description: '1. SG Club: Famous cocktail bar.<br>2. Nonbei Yokocho: Another cool alleyway.<br>3. WOMB: If we want to go clubbing/dancing.' 
+                    },
+                    { 
+                        time: '11:30 PM', endTime: '12:00 AM', title: 'Taxi/Train to Ginza', type: 'transport', status: 'unpaid', cost: 'Suica/Taxi', 
+                        detail: 'Return to Hotel Intergate.' 
+                    },
+                    { time: '12:00 AM', endTime: '08:00 AM', title: 'Sleep', type: 'gap', detail: 'Rest' }
+                ]
+            },
+            {
+                id: 'day5', date: 'Sunday, Jan 25', title: 'Ghibli & Harajuku', location: 'West Tokyo',
+                events: [
+                    { 
+                        time: '09:00 AM', endTime: '10:30 AM', title: 'Meiji Jingu Shrine', type: 'activity', status: 'unpaid', cost: 'Free', 
+                        detail: 'Forest walk in the city.',
+                        description: 'A massive, peaceful Shinto shrine surrounded by a forest, right next to the chaos of Harajuku.',
+                        url: 'https://www.meijijingu.or.jp/en/'
+                    },
+                    { time: '10:30 AM', endTime: '11:00 AM', title: 'Transit', type: 'gap', detail: 'Train to Mitaka' },
+                    { 
+                        time: '12:00 PM', endTime: '02:00 PM', title: 'Ghibli Museum', type: 'activity', status: 'booked', cost: null, 
+                        detail: 'Entry at 12:00 PM.',
+                        description: 'The Studio Ghibli (Totoro, Spirited Away) museum. It is whimsical and cute. No photos allowed inside!',
+                        url: 'https://www.ghibli-museum.jp/en/'
+                    },
+                    { time: '02:00 PM', endTime: '03:00 PM', title: 'Transit', type: 'gap', detail: 'Return to Yoyogi Area' },
+                    { 
+                        time: '03:00 PM', endTime: '04:00 PM', title: 'Acid Coffee Tokyo', type: 'food', status: 'unpaid', cost: 'Card', 
+                        detail: 'Coffee splurge.',
+                        description: 'A specialty coffee shop in Yoyogi-Uehara. They serve coffee in wine glasses to highlight the aroma.',
+                        url: 'https://instagram.com/acid_coffee_tokyo'
+                    },
+                    { 
+                        time: '04:30 PM', endTime: '06:00 PM', title: 'Harajuku: Cute Cube', type: 'activity', status: 'unpaid', cost: 'Shopping', 
+                        detail: 'Sanrio Shopping.',
+                        description: 'Located on Takeshita Street (the crazy fashion street). This is the best spot for Hello Kitty / Sanrio shopping.',
+                        specialIcon: 'sanrio' 
+                    },
+                    { 
+                        time: '06:30 PM', endTime: '07:30 PM', title: 'Refresh at Hotel', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Back to Ginza.' 
+                    },
+                    { 
+                        time: '08:30 PM', endTime: '10:00 PM', title: 'Dinner: Manten Sushi', type: 'food', status: 'booked', cost: '17,600 JPY', 
+                        detail: 'Omakase Course.',
+                        description: 'Our fancy sushi dinner. "Omakase" means we leave it up to the chef. They will serve us high-quality sushi piece by piece at the counter. DO NOT BE LATE.',
+                        url: 'https://www.mantensushi.com/'
+                    },
+                    { time: '10:30 PM', endTime: '08:00 AM', title: 'Sleep', type: 'gap', detail: 'Rest' }
+                ]
+            },
+            {
+                id: 'day6', date: 'Monday, Jan 26', title: 'Departure to Hakone', location: 'Hakone',
+                events: [
+                    { 
+                        time: '09:00 AM', endTime: '09:30 AM', title: 'LUGGAGE FORWARDING', type: 'transport', status: 'unpaid', cost: '~4,000 JPY', 
+                        detail: 'CRITICAL STEP.',
+                        description: 'We give our big suitcases to the front desk. They will ship them to our NEXT hotel (Prince). We only take our backpacks to Hakone for the next 2 days.' 
+                    },
+                    { time: '09:30 AM', endTime: '11:00 AM', title: 'Free Time', type: 'gap', detail: 'Last Ginza stroll / Transit to Shinjuku' },
+                    { 
+                        time: '11:00 AM', endTime: '12:00 PM', title: 'Train to Shinjuku', type: 'transport', status: 'unpaid', cost: 'Suica', 
+                        detail: 'Buy Hakone Free Pass (~6,100 JPY) at Odakyu Center.' 
+                    },
+                    { time: '12:00 PM', endTime: '01:20 PM', title: 'Lunch / Wait', type: 'gap', detail: 'Grab Bento for Train' },
+                    { 
+                        time: '01:20 PM', endTime: '02:56 PM', title: 'Romancecar (GSE)', type: 'transport', status: 'booked', cost: null, 
+                        detail: 'Panoramic Train.',
+                        description: 'We have front-row observation seats (2A/2B)! Buy a Bento box at the station to eat on the train.',
+                        url: 'https://www.odakyu.jp/english/romancecar/'
+                    },
+                    { 
+                        time: '03:30 PM', endTime: '04:00 PM', title: 'Check-in: Yoshiike Ryokan', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Traditional Inn.',
+                        description: 'A luxury Ryokan with a huge Japanese garden. We sleep on tatami mats. Book the "Private Family Bath" immediately when we check in so we can soak together.',
+                        url: 'https://www.yoshiike.org/en/'
+                    },
+                    { time: '04:00 PM', endTime: '06:00 PM', title: 'Garden / Onsen', type: 'gap', detail: 'Explore grounds' },
+                    { 
+                        time: '06:00 PM', endTime: '08:00 PM', title: 'Kaiseki Dinner', type: 'food', status: 'booked', cost: null, 
+                        detail: 'Included Multi-Course Meal.',
+                        description: 'Traditional Japanese fine dining served at the hotel. Lots of small, beautiful dishes. Wear the Yukata (robes) provided in the room.' 
+                    },
+                    { time: '08:00 PM', endTime: '08:00 AM', title: 'Sleep', type: 'gap', detail: 'Quiet Ryokan Night' }
+                ]
+            },
+            {
+                id: 'day7', date: 'Tuesday, Jan 27', title: 'The Hakone Loop', location: 'Hakone',
+                events: [
+                    { 
+                        time: '09:30 AM', endTime: '11:30 AM', title: 'Open Air Museum', type: 'activity', status: 'unpaid', cost: 'ticket', 
+                        detail: 'Art in nature.',
+                        description: 'Famous sculpture park with a stained-glass tower you can climb and a Picasso pavilion.',
+                        url: 'https://www.hakone-oam.or.jp/en/'
+                    },
+                    { 
+                        time: '12:00 PM', endTime: '01:00 PM', title: 'Lunch: Gora/Sounzan', type: 'food', status: 'unpaid', cost: 'Cash', 
+                        detail: 'Katsu Curry or Noodles.' 
+                    },
+                    { time: '01:00 PM', endTime: '01:30 PM', title: 'Transit', type: 'gap', detail: 'Cable Car to Top' },
+                    { 
+                        time: '01:30 PM', endTime: '02:30 PM', title: 'Ropeway to Owakudani', type: 'activity', status: 'booked', cost: 'Free Pass', 
+                        detail: 'Active Volcano.',
+                        description: 'We take a gondola over sulfur vents. It smells like eggs! We must try the "Black Eggs" boiled in the hot spring water (legend says they add 7 years to your life).',
+                        url: 'https://www.hakoneropeway.co.jp/foreign/en/'
+                    },
+                    { time: '02:30 PM', endTime: '03:00 PM', title: 'Transit', type: 'gap', detail: 'Ropeway down to Lake' },
+                    { 
+                        time: '03:00 PM', endTime: '04:00 PM', title: 'Pirate Ship Cruise', type: 'activity', status: 'booked', cost: 'Free Pass', 
+                        detail: 'Lake Ashi crossing.',
+                        description: 'A literal pirate ship that crosses the lake. On a clear day, you can see Mt. Fuji from the water.',
+                        url: 'https://www.hakone-kankosen.co.jp/foreign/en/'
+                    },
+                    { time: '04:30 PM', endTime: '06:00 PM', title: 'Return', type: 'transport', status: 'booked', cost: 'Free Pass', detail: 'Bus back to Ryokan' },
+                    { time: '06:00 PM', endTime: '08:00 PM', title: 'Kaiseki Dinner #2', type: 'food', status: 'booked', cost: null, detail: 'Feast #2' },
+                    { time: '08:00 PM', endTime: '09:00 AM', title: 'Sleep', type: 'gap', detail: 'Last Onsen Soak' }
+                ]
+            },
+            {
+                id: 'day8', date: 'Wednesday, Jan 28', title: 'Return & Tattoo', location: 'Shinagawa',
+                events: [
+                    { 
+                        time: '10:00 AM', endTime: '11:30 AM', title: 'Return to Tokyo', type: 'transport', status: 'unpaid', cost: 'Suica', 
+                        detail: 'Train back to city.',
+                        description: 'Heading back to civilization. We go to Shinagawa Station.' 
+                    },
+                    { time: '11:30 AM', endTime: '02:00 PM', title: 'Transit / Lunch', type: 'gap', detail: 'Travel to Shinagawa' },
+                    { 
+                        time: '02:00 PM', endTime: '03:00 PM', title: 'Check-in: Shinagawa Prince', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Final Hotel.',
+                        description: 'Our bags (from Monday) will be waiting for us here at the bell desk. Time to shower and prep for the tattoo.',
+                        url: 'https://www.princehotels.com/shinagawa/en/'
+                    },
+                    { time: '03:00 PM', endTime: '05:00 PM', title: 'Free Time', type: 'gap', detail: 'Rest / Prep' },
+                    { 
+                        time: '05:00 PM', endTime: '06:00 PM', title: 'Pre-Tattoo Meal', type: 'food', status: 'unpaid', cost: 'Cash/Card', 
+                        detail: 'Eat heavy meal. Do not go empty stomach.' 
+                    },
+                    { 
+                        time: '06:00 PM', endTime: '09:00 PM', title: 'Tattoo Appointment', type: 'activity', status: 'booked', cost: '~20k-30k JPY', 
+                        detail: 'Start time: 6:00 PM.',
+                        description: 'Bring cash. Make sure to eat beforehand.' 
+                    },
+                    { time: '09:00 PM', endTime: '08:00 AM', title: 'Sleep', type: 'gap', detail: 'Rest' }
+                ]
+            },
+            {
+                id: 'day9', date: 'Thursday, Jan 29', title: 'Bonus & Departure', location: 'Home',
+                events: [
+                    { 
+                        time: '09:00 AM', endTime: '10:00 AM', title: 'Check-out & Bag Store', type: 'hotel', status: 'booked', cost: null, 
+                        detail: 'Leave bags at Shinagawa Prince Bell Desk.' 
+                    },
+                    { time: '10:00 AM', endTime: '11:00 AM', title: 'Transit', type: 'gap', detail: 'Train to Toyosu' },
+                    { 
+                        time: '11:00 AM', endTime: '01:00 PM', title: 'TeamLab Planets', type: 'activity', status: 'unpaid', cost: 'Ticket', 
+                        detail: 'Digital Art Museum.',
+                        description: 'Toyosu. This is the famous "water" museum. You walk barefoot through lights and water. Wear shorts/pants that roll up!',
+                        url: 'https://planets.teamlab.art/tokyo/'
+                    },
+                    { time: '01:00 PM', endTime: '02:30 PM', title: 'Lunch / Return', type: 'gap', detail: 'Last Meal / Get Bags' },
+                    { 
+                        time: '02:30 PM', endTime: '03:00 PM', title: 'Train to Airport', type: 'transport', status: 'unpaid', cost: 'Suica', 
+                        detail: 'Keikyu Line.',
+                        description: 'Direct train from our hotel (Shinagawa) to Haneda Airport. Takes ~20 mins.' 
+                    },
+                    { 
+                        time: '05:35 PM', endTime: '00:00 AM', title: 'Flight: Delta DL0007', type: 'transport', status: 'booked', cost: null, 
+                        detail: 'Depart HND.',
+                        description: 'Home time!' 
+                    }
+                ]
+            }
+        ];
+
+        // --- IMAGE INITIALIZATION ---
+        // Populates the static images from the config on load
+        function initImages() {
+            // Find all images with a data-img-key attribute
+            const images = document.querySelectorAll('img[data-img-key]');
+            images.forEach(img => {
+                const key = img.getAttribute('data-img-key');
+                if (IMAGE_CONFIG[key]) {
+                    // 1. Try URL first
+                    img.src = IMAGE_CONFIG[key].url;
+                    
+                    // 2. Fallback to Local File on Error
+                    img.onerror = function() {
+                        console.log(`Cloud load failed for ${key}. Trying local fallback: ${IMAGE_CONFIG[key].file}`);
+                        
+                        // Prevent infinite loops if both fail
+                        this.onerror = function() {
+                            this.style.display = 'none'; // Hide if both fail
+                            console.log(`Local fallback failed for ${key}. Hiding image.`);
+                        };
+                        
+                        this.src = IMAGE_CONFIG[key].file;
+                    };
+                } else {
+                    img.style.display = 'none';
+                }
+            });
+        }
+
+        // --- RENDER LOGIC ---
+
+        function renderItinerary(filterType) {
+            const container = document.getElementById('itinerary-container');
+            container.innerHTML = '';
+
+            itineraryData.forEach(day => {
+                const visibleEvents = day.events.filter(ev => filterType === 'all' || ev.type === filterType || (filterType === 'all' && ev.type === 'gap'));
+                if (filterType !== 'all' && visibleEvents.length === 0) return;
+
+                const dayCard = document.createElement('div');
+                dayCard.id = day.id;
+                dayCard.className = 'relative pl-8 border-l-2 border-slate-700 pb-12 last:pb-0 scroll-mt-36';
+
+                // DAY HEADER DECOR: SAKURA SVG
+                const dateHeader = `
+                    <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-cyan-500 border-4 border-[#0F172A] shadow-[0_0_10px_#22D3EE]"></div>
+                    <div class="mb-6 flex justify-between items-start">
+                        <div>
+                            <h2 class="text-3xl font-bold text-white tracking-tight">${day.date}</h2>
+                            <div class="flex items-center gap-2 text-sm text-cyan-400 font-mono mt-1">
+                                <span class="uppercase tracking-widest">${day.location}</span>
+                                <span class="text-slate-600">//</span>
+                                <span class="text-slate-400">${day.title}</span>
+                            </div>
+                        </div>
+                        <!-- SAKURA SVG -->
+                        <div class="text-pink-300 opacity-80">
+                           <svg width="40" height="40" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" class="animate-spin-slow">
+                                <path d="M61.41 14.58s1.8-8.73 3.72-9.24c1.93-.51 10.34 1.31 14.47 3.5c5.77 3.05 9.33 8.14 10.18 14.34c.9 6.64-1.67 12.2-1.67 12.2s6.03-3.59 13.22-2.95c7.19.64 12.58 4.11 14.64 6.68c2.05 2.57 4.88 5.39 4.49 6.68c-.39 1.28-7.83 5.91-7.45 7.06c.39 1.16 9.12.51 10.01 2.05c.9 1.54 2.7 11.43-3.85 18.49c-6.55 7.06-12.97 8.09-12.97 8.09s6.48 6.09 6.82 14.41c.28 6.81-1.55 10.88-5.27 12.3c-3.72 1.41-10.66-3.08-10.66-3.08s6.03 10.78 3.34 12.45c-2.7 1.67-4.03-1.31-5.14-1.03c-.91.23.64 2.44-1.41 4.37c-2.05 1.93-10.91 3.21-18.74-1.03s-10.27-10.91-10.27-10.91s-2.11 8.1-11.74 12.21s-16.64-.92-17.92-1.69s-.77-6.93-.51-7.96c.26-1.03 1.41-3.47.64-3.98s-3.34 3.08-5.14 4.24s-4.11 2.44-6.42.51c-2.31-1.93-7.83-8.35-6.42-16.95c1.41-8.6 6.29-13.48 6.29-13.48s-10.27-.9-15.28-9.63s-4.35-17.46-3.45-18.62s8.6-1.28 8.6-1.28s-7.32-4.24-6.55-7.57c.77-3.34 4.49-.77 5.52-1.8c1.03-1.03-2.62-4.93.26-6.97c2.16-1.53 5.96-4.38 13.22-4.97c7.65-.63 12.97 3.21 12.97 3.21s-3.27-5.53-1.92-11.81c1.07-4.97 4.75-9.24 8.21-11.68s8.09-4.37 10.14-4.37s6.04 8.21 6.04 8.21z" fill="#ffbcd8"></path><path d="M79.68 46.37c1.38 1.59 4.29-.58 6.2-3.82c1.46-2.47 3.13-6.69 2.54-7.21c-.59-.52-5.14 3.02-6.68 4.77c-1.53 1.76-3.15 5-2.06 6.26z" fill="#fca2c8"></path><path d="M87.42 77.33c-.37 2.36 5.51 4.03 8.64 4.4c2.97.35 10.13.75 10.15-.26c.03-1.01-5.65-4.94-10.15-5.89c-3.95-.83-8.32-.26-8.64 1.75z" fill="#fca2c8"></path><path d="M65.26 92.39c-2.01-.12-2.76 4.56-2.39 8.16s1.14 8.3 2 8.39c.86.09 2.35-5.11 2.72-9.98c.23-3.06-.53-6.46-2.33-6.57z" fill="#fca2c8"></path><path d="M23.66 81.86c.14.67 7.08.67 10.79-.39c3.71-1.06 6.04-3.23 5.62-4.82c-.42-1.59-5.08-1.14-7.69-.16c-3.39 1.27-8.85 4.71-8.72 5.37z" fill="#fca2c8"></path><path d="M39.33 34.6c-.79.58 1.75 5.41 3.45 7.48c1.7 2.07 4.35 4.35 5.67 3.76c1.33-.58.11-4.77-2.81-7.58c-1.41-1.36-5.51-4.24-6.31-3.66z" fill="#fca2c8"></path><path d="M78.4 45.99c-1.82-.94-7.53 6.76-14.19 6.49s-13.52-7.33-14.73-6.25s3.65 8.88 1.11 16.5c-2.32 6.97-10.46 11.61-9.58 13.33c.82 1.61 8.71-1.73 15.27 1.58c7.65 3.87 6.19 13.75 8.88 13.82c2.69.07 1.5-8.62 8.14-12.81c6.39-4.04 13.21-.9 13.79-2.96c.67-2.42-8-5.41-9.81-13.68c-2.11-9.55 3.01-15.05 1.12-16.02z" fill="#bf0477"></path><path d="M59.73 58.83c-1.37.46-4.92 8.59-4.36 9.59c.56 1 7.85 7.29 9.78 7.29c1.93 0 8.28-6.1 8.34-7.04c.06-.93-3.11-9.22-4.17-9.84c-1.06-.62-8.28-.44-9.59 0z" fill="#f2a159"></path><path d="M68.8 54.08c-1.57 1.46-1.72 4.26.18 5.83c2.03 1.67 4.79 1.04 5.96-.59c1.03-1.42 1.13-3.61-.59-5.15c-1.06-.95-3.56-1.94-5.55-.09z" fill="#fdd0b1"></path><path d="M71.28 69.71c-.27 2.62 1.94 4.61 4.15 4.56c2.89-.06 3.96-2.47 3.93-4.11c-.05-2.21-1.58-4.11-4.02-4.02s-3.83 1.36-4.06 3.57z" fill="#fdd0b1"></path><path d="M65.05 74.4c-1.94.05-3.97 1.35-3.93 4.2c.04 2.62 2.08 3.79 4.11 3.79c2.03 0 3.7-1.45 3.7-3.93c0-2.48-1.8-4.11-3.88-4.06z" fill="#fdd0b1"></path><path d="M52.68 65.96c-2.89 0-4.11 1.99-4.11 4.25s1.67 3.9 4.34 3.79c2.3-.09 3.73-2.04 3.52-4.2c-.23-2.35-1.31-3.84-3.75-3.84z" fill="#fdd0b1"></path><path d="M54.66 53.54c-1.66 1.61-1.72 4.38.05 5.83c1.38 1.14 3.84 1.54 5.46-.14c1.63-1.67 1.35-4.06-.09-5.46c-1.44-1.41-3.79-1.81-5.42-.23z" fill="#fdd0b1"></path>
+                           </svg>
+                        </div>
+                    </div>
+                `;
+                dayCard.innerHTML = dateHeader;
+
+                const eventsWrapper = document.createElement('div');
+                eventsWrapper.className = 'space-y-4';
+
+                visibleEvents.forEach(ev => {
+                    const isGap = ev.type === 'gap';
+                    const isRomantic = ['dinner', 'sunset', 'date', 'couple'].some(key => (ev.title + ev.detail).toLowerCase().includes(key));
+                    const isFun = ['fun', 'activity', 'disney', 'ghibli', 'tattoo'].some(key => ev.type === 'activity');
+                    
+                    let decorationIcon = '';
+                    if (ev.specialIcon && IMAGE_CONFIG[ev.specialIcon]) {
+                        // Use Image Config for special icons
+                        decorationIcon = `<img src="${IMAGE_CONFIG[ev.specialIcon].url}" class="h-8 w-auto absolute -top-3 -right-2 drop-shadow-md z-10" data-img-key="${ev.specialIcon}" alt="decor" onerror="this.style.display='none'">`;
+                    } else if (!isGap) {
+                        if (isRomantic) {
+                            decorationIcon = `<div class="absolute top-2 right-2 text-red-400 opacity-80 animate-pulse"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>`;
+                        }
+                        else if (isFun) {
+                            decorationIcon = `<div class="absolute top-2 right-2 text-yellow-300 opacity-80 animate-pulse"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg></div>`;
+                        }
+                    }
+
+                    const statusColor = ev.status === 'booked' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.1)]' 
+                                      : ev.status === 'unpaid' ? 'bg-orange-500/20 text-orange-300 border-orange-500/30 shadow-[0_0_10px_rgba(249,115,22,0.1)]' 
+                                      : 'bg-slate-700/30 text-slate-400 border-slate-600';
+                    
+                    // --- SMART ICON LOGIC ---
+                    const iconMap = {
+                        'transport': '🚄', // Default train
+                        'hotel': '🏨',
+                        'activity': '🎟️',
+                        'food': '🍜',
+                        'gap': '⏳'
+                    };
+
+                    let currentIcon = iconMap[ev.type];
+
+                    if (ev.type === 'transport') {
+                        const lowerTitle = (ev.title + " " + ev.detail).toLowerCase();
+                        if (lowerTitle.includes('flight') || lowerTitle.includes('fly')) currentIcon = '✈️';
+                        else if (lowerTitle.includes('bus') || lowerTitle.includes('limo')) currentIcon = '🚌';
+                        else if (lowerTitle.includes('taxi') || lowerTitle.includes('cab')) currentIcon = '🚕';
+                        else if (lowerTitle.includes('walk')) currentIcon = '🚶';
+                        else if (lowerTitle.includes('boat') || lowerTitle.includes('cruise') || lowerTitle.includes('ship')) currentIcon = '🚢';
+                    }
+
+                    const hasDetails = ev.description || ev.url;
+                    const cursorClass = hasDetails ? 'cursor-pointer hover:border-cyan-500/50 hover:shadow-[0_0_20px_rgba(34,211,238,0.1)]' : '';
+                    const clickAttr = hasDetails ? `onclick="toggleDetails(this)"` : '';
+                    
+                    const linkButton = ev.url ? `
+                        <a href="${ev.url}" target="_blank" onclick="event.stopPropagation()" class="ml-2 p-1.5 rounded-full bg-slate-800 hover:bg-cyan-500 hover:text-black text-cyan-400 transition-all duration-300" title="Open Link">
+                            🔗
+                        </a>
+                    ` : '';
+
+                    const chevron = hasDetails ? `
+                        <svg class="w-4 h-4 text-slate-500 chevron transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    ` : '';
+
+                    // Styling for gap items vs normal items
+                    const cardStyle = isGap 
+                        ? 'bg-slate-800/30 border border-dashed border-slate-700 p-3 opacity-70 hover:opacity-100' 
+                        : `glass-card rounded-xl p-5 border transition-all duration-300 ${cursorClass}`;
+
+                    const eventHTML = `
+                        <div class="group relative ${cardStyle}" ${clickAttr}>
+                            ${decorationIcon}
+                            <div class="flex justify-between items-start">
+                                <div class="flex items-center gap-4 flex-1">
+                                    <div class="flex flex-col items-end w-16 shrink-0">
+                                        <span class="font-mono text-xs text-slate-300 font-bold">${ev.time}</span>
+                                        <span class="font-mono text-[10px] text-slate-500">${ev.endTime || ''}</span>
+                                    </div>
+                                    
+                                    <div class="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 border border-slate-700 shrink-0 text-lg relative overflow-hidden">
+                                        ${currentIcon}
+                                    </div>
+
+                                    <div class="flex-1 min-w-0">
+                                        <h3 class="${isGap ? 'text-slate-400 text-sm italic' : 'font-bold text-slate-100 text-base md:text-lg truncate'} pr-2">${ev.title}</h3>
+                                        ${!isGap ? `<p class="text-xs text-slate-400 mt-0.5 truncate">${ev.detail}</p>` : ''}
+                                    </div>
+                                    
+                                    ${!isGap ? linkButton : ''}
+                                </div>
+                                
+                                ${!isGap ? `
+                                <div class="flex items-center gap-3 pl-2">
+                                    <span class="text-[10px] uppercase font-bold px-2 py-1 rounded border ${statusColor} whitespace-nowrap tracking-wider">
+                                        ${ev.status === 'unpaid' ? 'PAY ON SITE' : 'BOOKED'}
+                                    </span>
+                                    ${chevron}
+                                </div>
+                                ` : ''}
+                            </div>
+                            
+                            ${ev.cost && !isGap ? `<div class="ml-[72px] mt-2 text-xs font-mono text-cyan-400/80">EST. COST: <span class="text-cyan-300">${ev.cost}</span></div>` : ''}
+                            
+                            <!-- Expandable Details -->
+                            ${ev.description ? `
+                                <div class="details-panel ml-[72px] text-sm text-slate-300 mt-3 border-t border-slate-700/50 pt-3">
+                                    <p class="leading-relaxed text-sm">${ev.description}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    eventsWrapper.innerHTML += eventHTML;
+                });
+
+                dayCard.appendChild(eventsWrapper);
+                container.appendChild(dayCard);
+            });
+        }
+
+        // --- INTERACTION ---
+
+        function scrollToDay(dayId) {
+            const element = document.getElementById(dayId);
+            if (element) {
+                // Offset for sticky header
+                const y = element.getBoundingClientRect().top + window.pageYOffset - 140;
+                window.scrollTo({top: y, behavior: 'smooth'});
+                
+                document.querySelectorAll('.day-tab').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+        }
+
+        function filterEvents(type, btnElement) {
+            renderItinerary(type);
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                 btn.className = 'filter-btn px-4 py-2 rounded-full border border-slate-600/50 text-xs uppercase tracking-wide transition-all text-slate-400 hover:text-white flex items-center gap-2 group';
+            });
+            
+            // Set active styles based on type
+            let activeClass = 'bg-slate-100 border-slate-100 text-slate-900';
+            if (type === 'transport') activeClass = 'bg-cyan-500 border-cyan-500 text-black shadow-[0_0_15px_rgba(34,211,238,0.4)]';
+            if (type === 'activity') activeClass = 'bg-pink-500 border-pink-500 text-white shadow-[0_0_15px_rgba(244,114,182,0.4)]';
+            if (type === 'food') activeClass = 'bg-yellow-400 border-yellow-400 text-black shadow-[0_0_15px_rgba(250,204,21,0.4)]';
+            if (type === 'all') activeClass = 'bg-slate-100 border-slate-100 text-black shadow-[0_0_15px_rgba(255,255,255,0.3)]';
+
+            btnElement.className = `filter-btn active px-4 py-2 rounded-full border text-xs uppercase tracking-wide transition-all font-bold flex items-center gap-2 group ${activeClass}`;
+        }
+
+        function toggleDetails(card) {
+            card.classList.toggle('active');
+            const panel = card.querySelector('.details-panel');
+            if (panel) {
+                panel.classList.toggle('open');
+            }
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initImages();
+            renderItinerary('all');
+            document.querySelector('.day-tab').classList.add('active');
+        });
+
+    </script>
+</body>
+</html>
